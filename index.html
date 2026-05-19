@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RecipeShare</title>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50">
+
+<div class="max-w-4xl mx-auto p-6">
+
+  <h1 class="text-3xl font-bold mb-6">RecipeShare</h1>
+
+  <!-- MESSAGES -->
+  <div id="msg" class="hidden p-3 mb-4 rounded"></div>
+
+  <!-- AUTH -->
+  <div class="mb-6 space-x-2">
+    <input id="email" placeholder="email" class="border p-2">
+    <input id="name" placeholder="name" class="border p-2">
+    <button id="register" class="bg-blue-500 text-white px-3 py-2">Register</button>
+    <button id="login" class="bg-green-500 text-white px-3 py-2">Login</button>
+    <button id="logout" class="bg-red-500 text-white px-3 py-2">Logout</button>
+  </div>
+
+  <!-- CREATE RECIPE -->
+  <div class="mb-6">
+    <input id="title" placeholder="title" class="border p-2">
+    <input id="desc" placeholder="description" class="border p-2">
+    <button id="create" class="bg-purple-500 text-white px-3 py-2">Create</button>
+  </div>
+
+  <!-- RECIPES -->
+  <div id="recipes" class="space-y-4"></div>
+
+</div>
+
+<script>
+
+const API = "http://127.0.0.1:5000/api";
+let user = null;
+
+// ---------------- UI MESSAGE ----------------
+function msg(text, color="green") {
+  $("#msg")
+    .removeClass()
+    .addClass("p-3 mb-4 rounded bg-" + color + "-200")
+    .text(text)
+    .show();
+}
+
+// ---------------- LOAD RECIPES ----------------
+function load() {
+  $.get(API + "/recipes", function(res) {
+    $("#recipes").empty();
+
+    res.data.forEach(r => {
+      $("#recipes").append(`
+        <div class="bg-white p-4 shadow rounded">
+          <h2 class="text-xl font-bold">${r.title}</h2>
+          <p>${r.description}</p>
+
+          <button onclick="like(${r.id})" class="bg-blue-500 text-white px-2 py-1 mt-2">Like</button>
+          <button onclick="fav(${r.id})" class="bg-yellow-500 text-white px-2 py-1 mt-2">Fav</button>
+        </div>
+      `);
+    });
+  });
+}
+
+// ---------------- AUTH ----------------
+$("#register").click(function() {
+  $.post(API + "/register", JSON.stringify({
+    name: $("#name").val(),
+    email: $("#email").val()
+  }), function() {
+    msg("User registered");
+  });
+});
+
+$("#login").click(function() {
+  $.post(API + "/login", JSON.stringify({
+    email: $("#email").val()
+  }), function(res) {
+    user = res.data;
+    msg("Logged in");
+  });
+});
+
+$("#logout").click(function() {
+  $.post(API + "/logout", function() {
+    user = null;
+    msg("Logged out");
+  });
+});
+
+// ---------------- CREATE ----------------
+$("#create").click(function() {
+  $.ajax({
+    url: API + "/recipes",
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify({
+      title: $("#title").val(),
+      description: $("#desc").val()
+    }),
+    success: function() {
+      msg("Recipe created");
+      load();
+    }
+  });
+});
+
+// ---------------- LIKE / FAVORITE ----------------
+function like(id) {
+  $.post(API + "/recipes/" + id + "/like", function() {
+    msg("Liked");
+  });
+}
+
+function fav(id) {
+  $.post(API + "/recipes/" + id + "/favorite", function() {
+    msg("Favorited");
+  });
+}
+
+// INIT
+load();
+
+</script>
+
+</body>
+</html>
